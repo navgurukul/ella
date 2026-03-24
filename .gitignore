@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Large model files — download separately
+app/src/main/assets/models/ggml-tiny.bin
