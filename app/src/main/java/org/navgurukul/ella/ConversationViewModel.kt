@@ -78,6 +78,7 @@ class ConversationViewModel(application: Application) : AndroidViewModel(applica
 
     private var sttReady = false
     private var recordingJob: Job? = null
+    private var userName: String = ""
 
     init {
         viewModelScope.launch {
@@ -86,7 +87,17 @@ class ConversationViewModel(application: Application) : AndroidViewModel(applica
             } catch (e: Exception) {
                 Log.e(TAG, "TTS init failed", e)
             }
-            val greeting = "Hello! I'm Ella, your English tutor. How can I help you today?"
+        }
+    }
+
+    fun setUserName(name: String) {
+        if (name == userName) return
+        userName = name
+        gemini.systemPrompt = buildPersonalizedPrompt(name)
+        gemini.clearHistory()
+        _messages.value = emptyList()
+        viewModelScope.launch {
+            val greeting = "Hi $name! I'm Zoe, your English speaking buddy. What would you like to talk about today?"
             addBotMessage(greeting)
             try {
                 _state.value = ConversationState.SPEAKING
@@ -98,6 +109,14 @@ class ConversationViewModel(application: Application) : AndroidViewModel(applica
             }
         }
     }
+
+    private fun buildPersonalizedPrompt(name: String) =
+        "You are Zoe, a friendly English language tutor for Indian students. " +
+        "The student's name is $name. Address them by name occasionally. " +
+        "Keep responses to 2-3 sentences since they'll be spoken aloud. " +
+        "Use simple vocabulary appropriate for intermediate English learners. " +
+        "If the student makes a grammar mistake, gently correct it and explain briefly. " +
+        "Encourage the student to speak more and ask follow-up questions."
 
     fun hasAudioPermission() =
         ContextCompat.checkSelfPermission(getApplication(), Manifest.permission.RECORD_AUDIO) ==
@@ -132,7 +151,7 @@ class ConversationViewModel(application: Application) : AndroidViewModel(applica
         gemini.clearHistory()
         _messages.value = emptyList()
         viewModelScope.launch {
-            val greeting = "Hello! I'm Ella, your English tutor. How can I help you today?"
+            val greeting = greetingForUser()
             addBotMessage(greeting)
             try {
                 _state.value = ConversationState.SPEAKING
@@ -146,14 +165,15 @@ class ConversationViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun resetSystemPrompt() {
-        updateSystemPrompt(GeminiClient.DEFAULT_SYSTEM_PROMPT)
+        val prompt = if (userName.isNotBlank()) buildPersonalizedPrompt(userName) else GeminiClient.DEFAULT_SYSTEM_PROMPT
+        updateSystemPrompt(prompt)
     }
 
     fun clearConversation() {
         gemini.clearHistory()
         _messages.value = emptyList()
         viewModelScope.launch {
-            val greeting = "Hello! I'm Ella, your English tutor. How can I help you today?"
+            val greeting = greetingForUser()
             addBotMessage(greeting)
             try {
                 _state.value = ConversationState.SPEAKING
@@ -165,6 +185,11 @@ class ConversationViewModel(application: Application) : AndroidViewModel(applica
             }
         }
     }
+
+    private fun greetingForUser() = if (userName.isNotBlank())
+        "Hi $userName! I'm Zoe, your English speaking buddy. What would you like to talk about today?"
+    else
+        "Hello! I'm Zoe, your English speaking buddy. What would you like to talk about today?"
 
     // ── Listening ─────────────────────────────────────────────────────────────
 
